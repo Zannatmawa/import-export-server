@@ -28,8 +28,17 @@ async function run() {
 
         app.post("/users", async (req, res) => {
             const newUser = req.body;
-            const result = await userCollection.insertOne(newUser);
-            res.send(result)
+
+            const email = req.body.email;
+            const query = { email: email }
+            const existingUser = await userCollection.findOne(query);
+            if (existingUser) {
+                res.send("user already exist!")
+            }
+            else {
+                const result = await userCollection.insertOne(newUser);
+                res.send(result)
+            }
         })
 
 
@@ -59,6 +68,7 @@ async function run() {
             const result = await productsCollection.deleteOne(query);
             res.send(result);
         });
+
         app.get("/products", async (req, res) => {
             const cursor = await productCollection.find();
             const result = await cursor.toArray()
