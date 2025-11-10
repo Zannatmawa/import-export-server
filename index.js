@@ -24,6 +24,14 @@ async function run() {
         await client.connect();
         const db = client.db('import_export_db');
         const productCollection = db.collection('products');
+        const userCollection = db.collection('users')
+
+        app.post("/users", async (req, res) => {
+            const newUser = req.body;
+            const result = await userCollection.insertOne(newUser);
+            res.send(result)
+        })
+
 
         app.post("/products", async (req, res) => {
             const newProduct = req.body;
@@ -52,7 +60,7 @@ async function run() {
             res.send(result);
         });
         app.get("/products", async (req, res) => {
-            const cursor = await productCollection.find().limit(6);
+            const cursor = await productCollection.find();
             const result = await cursor.toArray()
             res.send(result);
         })
