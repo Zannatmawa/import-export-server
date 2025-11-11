@@ -24,7 +24,9 @@ async function run() {
         await client.connect();
         const db = client.db('import_export_db');
         const productCollection = db.collection('products');
-        const userCollection = db.collection('users')
+        const userCollection = db.collection('users');
+        const importsCollection = db.collection("imports");
+
 
         app.post("/users", async (req, res) => {
             const newUser = req.body;
@@ -82,6 +84,29 @@ async function run() {
             res.send(result)
         })
 
+        // --- IMPORTS  ---
+        app.get("/imports", async (req, res) => {
+            const email = req.query.email;
+            const query = email ? { bidder_email: email } : {};
+            const cursor = importsCollection.find(query);
+            const result = await cursor.toArray();
+            res.send(result);
+        });
+        app.get('/products/imports/:productId', async (req, res) => {
+            const productId = req.params.productId;
+            const query = { product: productId }
+            const cursor = importsCollection.find(query).sort({ price: -1 });
+            const result = await cursor.toArray();
+            res.send(result)
+        })
+
+
+
+        app.post("/imports", async (req, res) => {
+            const newBid = req.body;
+            const result = await importsCollection.insertOne(newBid);
+            res.send(result);
+        });
 
 
 
