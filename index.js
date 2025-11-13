@@ -87,11 +87,23 @@ async function run() {
         // --- IMPORTS  ---
         app.get("/imports", async (req, res) => {
             const email = req.query.email;
-            const query = email ? { bidder_email: email } : {};
+            const query = email ? { importer_email: email } : {};
             const cursor = importsCollection.find(query);
             const result = await cursor.toArray();
             res.send(result);
         });
+        app.get("/imports", async (req, res) => {
+            const email = req.query.email;
+            const query = {};
+
+            if (email) {
+                query.importer_email = email;
+            }
+            const cursor = importsCollection.find(query);
+            const result = await cursor.toArray();
+            res.send(result);
+        });
+
         app.get('/products/imports/:productId', async (req, res) => {
             const productId = req.params.productId;
             const query = { product: productId }
@@ -100,15 +112,18 @@ async function run() {
             res.send(result)
         })
 
-
-
         app.post("/imports", async (req, res) => {
             const newBid = req.body;
             const result = await importsCollection.insertOne(newBid);
             res.send(result);
         });
 
-
+        app.delete("/imports/:id", async (req, res) => {
+            const id = req.params.id;
+            const query = { _id: new ObjectId(id) };
+            const result = await importsCollection.deleteOne(query);
+            res.send(result);
+        });
 
 
         await client.db("admin").command({ ping: 1 });
