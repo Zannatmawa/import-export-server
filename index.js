@@ -28,6 +28,7 @@ async function run() {
         const productCollection = db.collection('products');
         const userCollection = db.collection('users');
         const importsCollection = db.collection("imports");
+        const exportsCollection = db.collection("exports");
 
 
         app.post("/users", async (req, res) => {
@@ -53,23 +54,31 @@ async function run() {
 
         })
 
-        app.patch("/products/:id", async (req, res) => {
-            const id = req.params.id;
-            const updateProducts = req.body;;
-            const query = { _id: new ObjectId(id) };
-            const updateDoc = {
-                $set: {
-                    name: updateProducts.name,
-                    price: updateProducts.price,
-                },
-            };
-            const result = await productsCollection.updateOne(query, updateDoc);
-            res.send(result);
-        })
+        // app.patch("/products/:id", async (req, res) => {
+        //     const id = req.params.id;
+        //     const updateProducts = req.body;
+        //     // const query = { _id: id };
+        //     const query = { _id: new ObjectId(id) };
+        //     const updateDoc = {
+        //         $set: {
+        //             product_name: updateProducts.product_name,
+        //             product_image: updateProducts.product_image,
+        //             price: updateProducts.price,
+        //             origin_country: updateProducts.origin_country,
+        //             rating: updateProducts.rating,
+        //             available_quantity: updateProducts.available_quantity,
+        //             updated_at: new Date()
+        //         },
+        //     };
+        //     const result = await productCollection.updateOne(query, updateDoc);
+        //     res.send(result);
+        // })
+
+
         app.delete("/products/:id", async (req, res) => {
             const id = req.params.id;
             const query = { _id: new ObjectId(id) };
-            const result = await productsCollection.deleteOne(query);
+            const result = await productCollection.deleteOne(query);
             res.send(result);
         });
 
@@ -81,10 +90,33 @@ async function run() {
 
         app.get("/products/:id", async (req, res) => {
             const id = req.params.id;
-            const query = { _id: new ObjectId(id) };
+            const query = { _id: id };
+            // const query = { _id: new ObjectId(id) };
             const result = await productCollection.findOne(query);
             res.send(result)
         })
+
+        app.get("/products", async (req, res) => {
+            const email = req.query.email;
+            const query = email ? { exporter_email: email } : {};
+            const cursor = productCollection.find(query);
+            const result = await cursor.toArray();
+            res.send(result);
+        });
+
+        app.patch("/products/:id", async (req, res) => {
+            const id = req.params.id;
+            const { quantity } = req.body;
+
+            const result = await productCollection.updateOne(
+                { _id: new ObjectId(id) },
+                {
+                    $inc: { available_quantity: -quantity }
+                }
+            );
+
+            res.send(result);
+        });
 
         // --- IMPORTS  ---
         app.get("/imports", async (req, res) => {
@@ -126,8 +158,46 @@ async function run() {
             const result = await importsCollection.deleteOne(query);
             res.send(result);
         });
+        //exports
 
-
+        app.get("/exports", async (req, res) => {
+            const email = req.query.email;
+            const query = email ? { exporter_email: email } : {};
+            const cursor = exportsCollection.find(query);
+            const result = await cursor.toArray();
+            res.send(result);
+        });
+        app.post("/exports", async (req, res) => {
+            const newBid = req.body;
+            const result = await exportsCollection.insertOne(newBid);
+            res.send(result);
+        });
+        //delete 
+        app.delete("/exports/:id", async (req, res) => {
+            const id = req.params.id;
+            const query = { _id: new ObjectId(id) };
+            const result = await exportsCollection.deleteOne(query);
+            res.send(result);
+        });
+        app.patch("/exports/:id", async (req, res) => {
+            const id = req.params.id;
+            const updateProducts = req.body;
+            // const query = { _id: id };
+            const query = { _id: new ObjectId(id) };
+            const updateDoc = {
+                $set: {
+                    product_name: updateProducts.product_name,
+                    product_image: updateProducts.product_image,
+                    price: updateProducts.price,
+                    origin_country: updateProducts.origin_country,
+                    rating: updateProducts.rating,
+                    available_quantity: updateProducts.available_quantity,
+                    updated_at: new Date()
+                },
+            };
+            const result = await productCollection.updateOne(query, updateDoc);
+            res.send(result);
+        })
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment.you successfully connected to mongoDB")
     }
